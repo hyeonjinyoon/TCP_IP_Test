@@ -11,14 +11,17 @@ Player::Player()
 Player::~Player()
 {
 }
-
+#include "NIckName.h"
 void Player::Render()
 {
-	DrawSelf();
-
-	GrapicManager::TextRender(to_string(SceneManager::number), position + D3DXVECTOR2(-20, 40), D3DXVECTOR2(0.3, 0.3));
-	GrapicManager::TextRender(to_string(hp), position + D3DXVECTOR2(-10, -96), D3DXVECTOR2(0.7, 0.7));
-	GrapicManager::TextRender(to_string(real_hp), position + D3DXVECTOR2(40, 0), D3DXVECTOR2(0.5, 0.5));
+	if (!(real_hp == -1 || real_hp == 0))
+	{
+		DrawSelf();
+		GrapicManager::TextRender(NIckName::Get()->name, position + D3DXVECTOR2(-40, 40), D3DXVECTOR2(0.6, 0.6));
+		GrapicManager::TextRender(to_string(hp), position + D3DXVECTOR2(-10, -96), D3DXVECTOR2(0.7, 0.7));
+		GrapicManager::TextRender(to_string(real_hp), position + D3DXVECTOR2(40, 0), D3DXVECTOR2(0.5, 0.5));
+	}
+	
 	//to_string(SceneManager::number) + "\n
 }
 
@@ -30,10 +33,34 @@ void Player::Awake()
 	SetTexture("Source/player.png",D3DXVECTOR2(100,100));
 	SetCollider(D3DXVECTOR2(80,80));
 	Camera::scale = 1.8;
+
+	Camera::position = D3DXVECTOR2(550, -150);
 }
 
 void Player::Update()
 {
+	static int yi = 0;
+	if (GetAsyncKeyState('R'))
+	{
+		if (yi <= 0)
+		{
+			Client c;
+			c.id = 91;
+			yi = 60;
+			send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
+		}
+	}
+	yi--;
+	
+
+	Camera::scale += (1.9 - Camera::scale) / 10;
+	if (real_hp == -1 || real_hp == 0)
+	{
+		position = D3DXVECTOR2(550, -2000);
+		Camera::position = D3DXVECTOR2(550, -150);
+		return;
+	}
+
 	if (position.y > 1000)
 	{
 		SoundManager::PlaySFX("Source/explode4.wav");
@@ -43,28 +70,25 @@ void Player::Update()
 		position.y = -2000;
 		vspeed = 0;
 		hspeed = 0;
-		real_hp--;
-		if (real_hp <= 0)
-		{
-			SoundManager::PlaySFX("Source/explode4.wav");
-			Client c;
-			c.hp = -100;
-			c.number = SceneManager::number;
-			send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
 
-			exit(0);
-		}
 		Camera::scale = 1.5;
-			
 
-		Client c;
-		c.x = Player::me->position.x;
-		c.y = Player::me->position.y;
-		c.hspeed = Player::me->hspeed;
-		c.vspeed = Player::me->vspeed;
-		c.key_x = key_x;
-		c.number = SceneManager::number;
-		send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
+		if (SceneManager::start_time == 0)
+		{
+			if (real_hp > 0)
+				real_hp--;
+
+			Client c;
+			c.x = Player::me->position.x;
+			c.y = Player::me->position.y;
+			c.hspeed = Player::me->hspeed;
+			c.vspeed = Player::me->vspeed;
+			c.key_x = key_x;
+			c.key_y = key_y;
+			c.number = SceneManager::number;
+			c.real_hp = real_hp;
+			send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
+		}
 	}
 	GetKey();
 	Hspeed();
@@ -81,54 +105,56 @@ void Player::GetKey()
 	
 	if (SceneManager::window_active)
 	{
-		if (GetAsyncKeyState('A'))
+		if (SceneManager::start_time == 0)
 		{
-			if (shot_delay <= 0)
+			if (GetAsyncKeyState('A'))
 			{
-				Camera::scale = 1.85;
-				//hspeed = 3;
-				SoundManager::PlaySFX("Source/BOW.wav");
-				Shot* s = (Shot*)ObjectManager::Instantiate<Shot>(position);
-				s->dire = -1;
-				s->is_player = true;
-				shot_delay = 35;
+				if (shot_delay <= 0)
+				{
+					Camera::scale = 1.85;
+					hspeed = 6;
+					SoundManager::PlaySFX("Source/BOW.wav");
+					Shot* s = (Shot*)ObjectManager::Instantiate<Shot>(position);
+					s->dire = -1;
+					s->is_player = true;
+					shot_delay = 35;
 
-				Client c;
-				c.x = Player::me->position.x;
-				c.y = Player::me->position.y;
-				c.hspeed = Player::me->hspeed;
-				c.vspeed = Player::me->vspeed;
-				c.key_x = key_x;
-				c.shot = -1;
-				c.number = SceneManager::number;
-				send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
+					Client c;
+					c.x = Player::me->position.x;
+					c.y = Player::me->position.y;
+					c.hspeed = Player::me->hspeed;
+					c.vspeed = Player::me->vspeed;
+					c.key_x = key_x;
+					c.shot = -1;
+					c.number = SceneManager::number;
+					send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
+				}
+			}
+			if (GetAsyncKeyState('D'))
+			{
+				if (shot_delay <= 0)
+				{
+					Camera::scale = 1.85;
+					SoundManager::PlaySFX("Source/BOW.wav");
+					hspeed = -6;
+					Shot* s = (Shot*)ObjectManager::Instantiate<Shot>(position);
+					s->dire = 1;
+					s->is_player = true;
+					shot_delay = 35;
+
+					Client c;
+					c.x = Player::me->position.x;
+					c.y = Player::me->position.y;
+					c.hspeed = Player::me->hspeed;
+					c.vspeed = Player::me->vspeed;
+					c.key_x = key_x;
+					c.shot = 1;
+					c.number = SceneManager::number;
+					send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
+				}
 			}
 		}
-		if (GetAsyncKeyState('D'))
-		{
-			if (shot_delay <= 0)
-			{
-				Camera::scale = 1.85;
-				SoundManager::PlaySFX("Source/BOW.wav");
-				//hspeed = -3;
-				Shot* s = (Shot*)ObjectManager::Instantiate<Shot>(position);
-				s->dire = 1;
-				s->is_player = true;
-				shot_delay = 35;
 
-				Client c;
-				c.x = Player::me->position.x;
-				c.y = Player::me->position.y;
-				c.hspeed = Player::me->hspeed;
-				c.vspeed = Player::me->vspeed;
-				c.key_x = key_x;
-				c.shot = 1;
-				c.number = SceneManager::number;
-				send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
-			}
-		}
-		
-		
 
 		if (GetAsyncKeyState(VK_LEFT))
 		{
@@ -171,6 +197,8 @@ void Player::GetKey()
 
 			key_x = 1;
 		}
+
+
 		if (GetAsyncKeyState(VK_DOWN) || GetAsyncKeyState('S'))
 		{
 			if (key_y != 1)
@@ -200,6 +228,28 @@ void Player::GetKey()
 					position.y += 1;
 				}
 			}
+		}
+		else if (GetAsyncKeyState('W'))
+		{
+			/*if (vspeed > 0)
+			{
+				vspeed = 1;
+			}
+
+			if (key_y != -1)
+			{
+				key_y = -1;
+
+				Client c;
+				c.x = Player::me->position.x;
+				c.y = Player::me->position.y;
+				c.hspeed = Player::me->hspeed;
+				c.vspeed = Player::me->vspeed;
+				c.key_x = key_x;
+				c.key_y = key_y;
+				c.number = SceneManager::number;
+				send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
+			}*/
 		}
 		else
 		{
@@ -238,15 +288,16 @@ void Player::GetKey()
 			key_x = 0;
 		}
 		
-
+		if (!GetAsyncKeyState(VK_DOWN))
 		if (GetAsyncKeyState(VK_UP))
 		{
 			if (PlaceMeeting(D3DXVECTOR2(0, 20),1 << 2))
 			{
-				//SoundManager::PlaySFX("Source/Jump.wav");
+				//SoundManager::PlaySFX("Source/jump.wav");
 				double_jump = 1;
 				
-				vspeed = -15;
+				vspeed = -20;
+				position.y -= 21;
 
 				Client c;
 				c.x = Player::me->position.x;
@@ -261,8 +312,8 @@ void Player::GetKey()
 			if (vspeed > -5 && double_jump == 1)
 			{
 				double_jump = 0;
-				vspeed = -15;
-				//SoundManager::PlaySFX("Source/Jump.wav");
+				vspeed = -20;
+				//SoundManager::PlaySFX("Source/step_3.wav");
 
 				Client c;
 				c.x = Player::me->position.x;
@@ -274,6 +325,7 @@ void Player::GetKey()
 				c.shot = 0;
 				send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
 			}
+			
 		}
 	}
 }
@@ -307,12 +359,31 @@ void Player::Gravity()
 	if (PlaceMeeting(D3DXVECTOR2(0, vspeed),1<<2) != nullptr)
 	{
 		if (vspeed > 0)
+		{
 			double_jump = 1;
+
+			while (PlaceMeeting(D3DXVECTOR2(0, 1), 1 << 2) == nullptr)
+			{
+				position.y ++;
+			}
+		}
+
 		vspeed = 0;
 	}
 	else
 	{
 		position.y += vspeed;
+	}
+
+	position.y = (int)position.y;
+
+	if (PlaceMeeting(D3DXVECTOR2(0, 30), 1 << 2) == nullptr)
+	{
+		texture.rotation -= 80;
+	}
+	else
+	{
+		texture.rotation = 0;
 	}
 }
 
@@ -325,6 +396,6 @@ void Player::CameraMove()
 	if (Camera::position.x > 800)
 		Camera::position.x = 800;
 
-	Camera::scale += (1.9 - Camera::scale) / 10;
+	
 }
 

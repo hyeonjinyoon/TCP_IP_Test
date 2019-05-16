@@ -17,7 +17,9 @@ public:
 	int shot_delay = 0;
 	int hp = 0;
 
-	int real_hp = 6;
+	int real_hp = -1;
+
+	//char name[20];
 
 
 	void Awake();

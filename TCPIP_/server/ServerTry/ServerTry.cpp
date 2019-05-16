@@ -12,6 +12,12 @@
 
 #define MAX_LOADSTRING 100
 
+#define CLIENT 0
+#define SERVER 1
+#define NEWBI 2
+#define SETTIME 3
+#define RE 91
+
 #include <list>
 using namespace std;
 
@@ -31,6 +37,9 @@ public:
 	int hp;
 	int key_y;
 	int real_hp;
+	int id ;
+	int start_time;
+	char name[20];
 };
 
 class SocketInfo
@@ -38,11 +47,13 @@ class SocketInfo
 public:
 	SOCKET socket;
 	Client client;
+	bool die = true;
 };
 
 
 list<SocketInfo*> linkSocket;
-
+int start_time = -1;
+#include <time.h>
 
 
 
@@ -95,16 +106,29 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		}
 		else
 		{
-			if (GetAsyncKeyState('P'))
+			static int t = 0;
+			if (t != time(NULL))
 			{
-				POINTS a = {0,0};
-				for (SocketInfo* s : linkSocket)
+				t = time(NULL);
+
+				if (start_time > 0)
 				{
-					send(s->socket, (char*)& a, sizeof(a), 0);
+					start_time--;
+
+					for (SocketInfo* s : linkSocket)
+					{
+						Client tmp_c;
+						tmp_c.id = SETTIME;
+						tmp_c.start_time = start_time;
+						tmp_c.shot = 0;
+
+						send(s->socket, (char*)& tmp_c, sizeof(tmp_c), 0);
+					}
+
 				}
-				
 			}
-			//printf("%d\n", linkSocket.size());
+
+			
 		}
 	}
 
@@ -227,11 +251,48 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			SocketInfo* tmp_socket;
 			tmp_socket = new SocketInfo;
 
+			if (start_time > 0 || start_time == -1)
+			{
+				tmp_socket->die = false;
+			}
+
 			tmp_socket->socket = accept(listenSocket, (SOCKADDR*)& addr, &size);
 
 			linkSocket.push_back(tmp_socket);
 
 			printf("Clinet가 접속하였습니다.\n");
+
+			//뉴비를 위해서 한번 쏴주기
+			for (SocketInfo* s : linkSocket)
+			{
+				Client tmp_c;
+				tmp_c.id = NEWBI;
+				tmp_c.shot = 0;
+
+				send(s->socket, (char*)& tmp_c, sizeof(tmp_c), 0);
+				//printf("%s 에게 요청 \n", s->client.name);
+			}
+
+			//최초 게임 실행
+			if (start_time == -1)
+			if (linkSocket.size() == 2)
+			{
+				start_time = 10;
+
+				for (SocketInfo* s : linkSocket)
+				{
+					Client tmp_c;
+					tmp_c.id = SETTIME;
+					tmp_c.shot = 0;
+					
+					tmp_c.start_time = start_time;
+
+					send(s->socket, (char*)& tmp_c, sizeof(tmp_c), 0);
+				}
+			}
+			
+			
+
 			
 			WSAAsyncSelect(tmp_socket->socket, hWnd, WM_ASYNC, FD_READ | FD_CLOSE);
 			break;
@@ -252,6 +313,44 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			int retval;
 			retval = 0;
 			retval = recv(sock, (char*)& c, sizeof(c), 0);
+
+			if (c.id == RE)
+			{
+				if (linkSocket.size() != 1)
+				{
+					int alive = 0;
+					for (SocketInfo* s : linkSocket)
+					{
+						if (s->die == false)
+						{
+							alive++;
+						}
+					}
+
+					printf("RE: %d \n", alive);
+
+					if (alive <= 1)
+					{
+						start_time = 10;
+
+						for (SocketInfo* s : linkSocket)
+						{
+							Client tmp_c;
+							tmp_c.id = SETTIME;
+							tmp_c.shot = 0;
+
+							tmp_c.start_time = start_time;
+
+							send(s->socket, (char*)& tmp_c, sizeof(tmp_c), 0);
+							s->die = false;
+						}
+					}
+				}
+				break;
+			}
+
+			
+
 			//printf("asd : %d\n", retval);
 
 			//if (retval == 0)
@@ -286,20 +385,38 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			{
 				if (sock == s->socket)
 				{
+					/*char tmp[20];
+					if (c.name[0] != -1)
+					{
+						for (int i = 0; i < 20; i++)
+						{
+							s->client.name[i] = c.name[i];
+						}
+					}*/
 					s->client = c;
+
+					if (c.real_hp == 0)
+					{
+						//printf("ANG\n");
+						s->die = true;
+					}
+
 					break;
 				}
 			}
 
+			if (c.name[0] != -1)
+			{
+				printf("%s \n",c.name);
+			}
 
 			for (SocketInfo* s : linkSocket)
 			{
 				send(s->socket, (char*)& c, sizeof(c), 0);
 			}
 			
-			
 			i++;
-			printf("Packet %duser , %d \n",c.number,i);
+			//printf("Packet %duser , %d \n",c.number,i);
 
 
 
@@ -323,6 +440,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
 					//delete(&s);
 					linkSocket.remove(s);
+
+					if (linkSocket.size() <= 1)
+					{
+						start_time = -1;
+					}
+
 					break;
 				}
 			}

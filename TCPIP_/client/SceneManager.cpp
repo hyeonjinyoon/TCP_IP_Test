@@ -15,6 +15,7 @@ bool SceneManager::window_active = false;
 SOCKET SceneManager::listenSocket;
 SOCKET SceneManager::linkSocket;
 int SceneManager::number = 0;
+int SceneManager::start_time = -1;
 
 SceneManager::SceneManager()
 {
@@ -39,26 +40,45 @@ void SceneManager::LoadScene(Scene scene)
 		ObjectManager::Instantiate<Text>(D3DXVECTOR2(480, 100))->SetText("¡ç¡è¡æ¡é ÀÌµ¿ \n A,D °ø°Ý", D3DXVECTOR2(0.5, 0.5));
 		ObjectManager::Instantiate<UIText>(D3DXVECTOR2(15,0))->SetText("¾Ó ±â¸ð¶ì", D3DXVECTOR2(0.4, 0.4));
 
-		/*ObjectManager::Instantiate<Block>(D3DXVECTOR2(0, 200));
-		ObjectManager::Instantiate<Block>(D3DXVECTOR2(100, 200));
-		ObjectManager::Instantiate<Block>(D3DXVECTOR2(200, 200));
-		ObjectManager::Instantiate<Block>(D3DXVECTOR2(300, 200));*/
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(0, -700));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(100, -700));
+
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(0, -1400));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(100, -1400));
+
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1000, -1900));
+
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1000, -2300));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1000, -2400));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1100, -2300));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(900, -2300));
+
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1000, -900));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1100, -900));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1200, -900));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1300, -900));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1400, -900));
 
 		ObjectManager::Instantiate<Block>(D3DXVECTOR2(400, -200));
 		ObjectManager::Instantiate<Block>(D3DXVECTOR2(500, -200));
 		ObjectManager::Instantiate<Block>(D3DXVECTOR2(600, -200));
 		ObjectManager::Instantiate<Block>(D3DXVECTOR2(700, -200));
 
-		ObjectManager::Instantiate<Block>(D3DXVECTOR2(900, 200));
-		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1000, 200));
-		ObjectManager::Instantiate<Block>(D3DXVECTOR2(800, 200));
+		//ObjectManager::Instantiate<Block>(D3DXVECTOR2(900, 300));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(800, 300));
+
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(700, 300));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(600, 300));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(500, 300));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(400, 300));
+
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(300, 300));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(200, 300));
 
 
-
-
-		ObjectManager::Instantiate<Block>(D3DXVECTOR2(300, 200));
-		ObjectManager::Instantiate<Block>(D3DXVECTOR2(200, 200));
-		ObjectManager::Instantiate<Block>(D3DXVECTOR2(100, 200));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1800, 300));
+		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1900, 300));
+		//ObjectManager::Instantiate<Block>(D3DXVECTOR2(100, 300));
 		/*ObjectManager::Instantiate<Block>(D3DXVECTOR2(800, 200));
 		ObjectManager::Instantiate<Block>(D3DXVECTOR2(900, 200));
 		ObjectManager::Instantiate<Block>(D3DXVECTOR2(1000,200));

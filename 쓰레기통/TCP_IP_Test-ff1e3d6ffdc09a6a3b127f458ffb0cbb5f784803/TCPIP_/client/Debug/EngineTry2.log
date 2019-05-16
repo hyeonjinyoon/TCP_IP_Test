@@ -1,0 +1,2 @@
+﻿  stdafx.cpp
+C:\Users\Smart\Desktop\TCP_IP_Test-ff1e3d6ffdc09a6a3b127f458ffb0cbb5f784803\TCPIP_\client\stdafx.h(23): fatal error C1083: 포함 파일을 열 수 없습니다. 'd3dx9.h': No such file or directory

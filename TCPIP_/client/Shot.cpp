@@ -32,8 +32,8 @@ void Shot::Update()
 			{
 				Camera::scale = 1.8;
 				SoundManager::PlaySFX("Source/ang.wav");
-				Player2* a = (Player2*)PlaceMeeting(D3DXVECTOR2(0, 0),1);
-				a->hp += 5;
+				Player2* a = (Player2*)PlaceMeeting(D3DXVECTOR2(0, 0), 1);
+				a->hp += 7;
 				a->hspeed = a->hp * dire;
 				destroy = true;
 			}
@@ -49,9 +49,10 @@ void Shot::Update()
 		{
 			if (inst->tag == 1)
 			{
+				
 				Camera::scale = 1.7;
 				SoundManager::PlaySFX("Source/ang.wav");
-				Player::me->hp += 5;
+				Player::me->hp += 7;
 				Player::me->hspeed = Player::me->hp * dire;
 
 				Client c;
@@ -66,6 +67,18 @@ void Shot::Update()
 				send(SceneManager::linkSocket, (char*)& c, sizeof(c), 0);
 
 				destroy = true;
+			}
+			else if (inst->tag == 2)
+			{
+				if (number != ((Player2*)inst)->number)
+				{
+					/*Camera::scale = 1.8;
+					SoundManager::PlaySFX("Source/ang.wav");*/
+					Player2* a = (Player2*)PlaceMeeting(D3DXVECTOR2(0, 0), 1);
+					a->hp += 5;
+					a->hspeed = a->hp * dire;
+					destroy = true;
+				}
 			}
 			else
 			{
@@ -82,7 +95,7 @@ void Shot::Update()
 	
 
 
-	position.x += dire * 35;
+	position.x += dire * 40;
 	t++;
 	if (t > 200)
 		destroy = true;
